@@ -7,10 +7,20 @@
 app:
   timezone: "Asia/Yerevan"
   mode: "paper"  # paper | live | backtest
+  use_mock_broker: false
   log_level: "INFO"  # DEBUG | INFO | WARNING | ERROR | CRITICAL
   data_dir: "data"
   log_dir: "logs"
   model_dir: "models"
+
+# ============================================================================
+# Live Trading Safety
+# ============================================================================
+live:
+  enable_dangerous_mode: false
+  min_equity_usd: 1000
+  min_lot: 0.01
+  confirm_env: "PROD"
 
 # ============================================================================
 # Trading Symbols & Timeframes

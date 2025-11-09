@@ -1,6 +1,13 @@
 app:
   timezone: "Asia/Yerevan"
   mode: "paper"      # switch to "live" only after paper & walk-forward
+  use_mock_broker: true
+
+live:
+  enable_dangerous_mode: false
+  min_equity_usd: 1000
+  min_lot: 0.01
+  confirm_env: "PROD"
 
 symbols: ["XAUUSD"]
 timeframes: ["M5", "M15"]

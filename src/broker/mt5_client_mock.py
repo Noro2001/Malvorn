@@ -236,8 +236,8 @@ class MT5ClientMock:
         
         # Determine date range
         if from_date and to_date:
-            # Use provided dates
-            pass
+            # Use provided dates - proceed with date range query
+            pass  # Dates already set, no action needed
         elif from_date:
             # From date to now
             to_date = datetime.now(self.timezone)

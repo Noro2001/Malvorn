@@ -13,6 +13,23 @@ Production-grade algorithmic trading system for MetaTrader 5 with adaptive learn
 
 ---
 
+## Quick Verify
+```bash
+make dev-check
+make smoke symbol=XAUUSD from=2024-06-01 to=2024-06-07
+make backtest-balanced
+```
+
+Artifacts should appear under:
+
+`data/trades.csv`, `data/state/*.json`, `logs/app.log`, `smoke_report.json`
+
+`backtest_reports/*.html|*.json`
+
+For LIVE mode: edit `config.yaml` → `app.mode: "live"`, set `use_mock_broker: false`, and flip `live.enable_dangerous_mode: true` only if you understand the risks.
+
+---
+
 ## Quick Start
 
 ### Install

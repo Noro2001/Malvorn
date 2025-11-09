@@ -9,6 +9,15 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+class LiveConfig(BaseModel):
+    """Live trading safety configuration."""
+    
+    enable_dangerous_mode: bool = False
+    min_equity_usd: float = 1000.0
+    min_lot: float = 0.01
+    confirm_env: str = "PROD"
+
+
 class AppConfig(BaseModel):
     """Application-level configuration."""
     
@@ -19,6 +28,7 @@ class AppConfig(BaseModel):
     log_dir: str = "logs"
     model_dir: str = "models"
     use_mock_broker: bool = Field(default=False, description="Use mock MT5 client for testing")
+    live: LiveConfig = LiveConfig()
 
 
 class TradingHoursConfig(BaseModel):

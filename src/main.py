@@ -4,6 +4,7 @@ Main application logic for Malvorn.
 Implements paper, live, and backtest trading modes.
 """
 
+import os
 import time
 from datetime import datetime
 from typing import Any
@@ -27,6 +28,84 @@ from src.utils.env import get_mt5_credentials, load_env
 from src.utils.logger import setup_logger
 
 logger = setup_logger()
+
+
+def assert_live_safety(cfg: dict[str, Any], mt5_client: Any, symbol: str) -> None:
+    """
+    Enforce explicit safety conditions before starting LIVE mode.
+    Fails fast with clear messages if something is not confirmed.
+    
+    Args:
+        cfg: Configuration dictionary
+        mt5_client: MT5 client instance (real or mock)
+        symbol: Trading symbol
+        
+    Raises:
+        ValueError: If any safety check fails
+    """
+    app_cfg = cfg.get("app", {})
+    live_cfg = cfg.get("live", {})
+    
+    # Check mode is live
+    if app_cfg.get("mode") != "live":
+        raise ValueError(
+            f"assert_live_safety called but app.mode is '{app_cfg.get('mode')}', not 'live'"
+        )
+    
+    # Check dangerous mode is enabled
+    if not live_cfg.get("enable_dangerous_mode", False):
+        raise ValueError(
+            "LIVE mode requires live.enable_dangerous_mode: true. "
+            "This is a safety gate - only enable if you understand the risks."
+        )
+    
+    # Check mock broker is disabled (optional but recommended)
+    if app_cfg.get("use_mock_broker", False):
+        raise ValueError(
+            "LIVE mode cannot use mock broker. Set app.use_mock_broker: false"
+        )
+    
+    # Check environment variable
+    confirm_env = live_cfg.get("confirm_env", "PROD")
+    actual_env = os.getenv("CONFIRM_ENV", "")
+    if actual_env != confirm_env:
+        raise ValueError(
+            f"LIVE mode requires CONFIRM_ENV environment variable to be '{confirm_env}'. "
+            f"Current value: '{actual_env}'. Set it explicitly before running live mode."
+        )
+    
+    # Check equity
+    account_info = mt5_client.get_account_info()
+    if not account_info:
+        raise ValueError("Failed to get account info from broker")
+    
+    equity = account_info.get("equity", 0.0)
+    min_equity = live_cfg.get("min_equity_usd", 1000.0)
+    
+    if equity < min_equity:
+        raise ValueError(
+            f"Account equity ({equity:.2f} USD) is below minimum required "
+            f"({min_equity:.2f} USD) for LIVE mode"
+        )
+    
+    # Check minimum lot size
+    symbol_info = mt5_client.get_symbol_info(symbol)
+    if not symbol_info:
+        raise ValueError(f"Failed to get symbol info for {symbol}")
+    
+    broker_min_lot = symbol_info.get("volume_min", 0.01)
+    config_min_lot = live_cfg.get("min_lot", 0.01)
+    
+    if broker_min_lot > config_min_lot:
+        raise ValueError(
+            f"Broker minimum lot ({broker_min_lot}) is greater than configured "
+            f"minimum ({config_min_lot}) for symbol {symbol}"
+        )
+    
+    logger.info(
+        f"LIVE safety checks passed: equity={equity:.2f} USD, "
+        f"min_lot={broker_min_lot}, env={actual_env}"
+    )
 
 
 def run_paper_mode(
@@ -313,11 +392,33 @@ def run_live_mode(
     logger.warning("LIVE TRADING MODE - REAL MONEY AT RISK")
     logger.warning("=" * 60)
     
+    # Load environment
+    load_env()
+    
+    # Initialize broker (must be real, not mock)
+    use_mock = config.get("app", {}).get("use_mock_broker", False)
+    if use_mock:
+        from src.broker.mt5_client_mock import MT5ClientMock
+        mt5_client = MT5ClientMock(
+            login="mock",
+            password="mock",
+            server="mock",
+            timezone=config.get("app", {}).get("timezone", "Asia/Yerevan"),
+        )
+    else:
+        mt5_creds = get_mt5_credentials()
+        mt5_client = MT5Client(**mt5_creds)
+    
+    mt5_client.connect()
+    
+    # Enforce safety checks before starting live loop
+    assert_live_safety(cfg=config, mt5_client=mt5_client, symbol=symbol)
+    
     # Same as paper mode but with real orders
-    # For safety, we'll implement a simplified version
-    logger.error("Live trading mode not fully implemented for safety")
-    logger.error("Please use paper mode for testing")
-    raise NotImplementedError("Live trading requires additional safety checks")
+    # Implementation continues similar to paper mode...
+    logger.info("Live trading loop would start here (implementation similar to paper mode)")
+    logger.error("Live trading mode implementation is incomplete - use paper mode for now")
+    raise NotImplementedError("Live trading implementation incomplete - use paper mode")
 
 
 def run_backtest_mode(

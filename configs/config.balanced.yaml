@@ -1,7 +1,13 @@
 app:
   timezone: "Asia/Yerevan"
   mode: "paper"
-  use_mock_broker: true  # Set to false for real MT5 connection
+  use_mock_broker: true
+
+live:
+  enable_dangerous_mode: false
+  min_equity_usd: 1000
+  min_lot: 0.01
+  confirm_env: "PROD"
 
 symbols: ["XAUUSD"]
 timeframes: ["M5", "M15"]
