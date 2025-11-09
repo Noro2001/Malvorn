@@ -1,0 +1,459 @@
+# Malvorn Configuration
+# Edit this file to customize trading behavior without code changes
+
+# ============================================================================
+# Application Settings
+# ============================================================================
+app:
+  timezone: "Asia/Yerevan"
+  mode: "paper"  # paper | live | backtest
+  log_level: "INFO"  # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  data_dir: "data"
+  log_dir: "logs"
+  model_dir: "models"
+
+# ============================================================================
+# Trading Symbols & Timeframes
+# ============================================================================
+symbols:
+  - "XAUUSD"
+  
+timeframes:
+  - "M5"
+  - "M15"
+
+# ============================================================================
+# Risk Management
+# ============================================================================
+risk:
+  # Position Sizing
+  risk_per_trade_pct: 1.0  # % of equity per trade
+  max_positions: 1  # Maximum concurrent trades
+  
+  # Daily Limits
+  max_daily_loss_pct: 3.0  # Stop trading if daily loss exceeds this
+  max_daily_trades: 10  # Maximum trades per day
+  
+  # Stop Loss & Take Profit (ATR-based)
+  atr_period: 14
+  atr_multiplier_sl: 2.0  # Stop loss = ATR × multiplier
+  atr_multiplier_tp: 3.0  # Take profit = ATR × multiplier
+  
+  # Trading Hours
+  trading_hours:
+    enabled: true
+    start: "09:00"  # Yerevan time
+    end: "21:00"    # Yerevan time
+    timezone: "Asia/Yerevan"
+    exclude_weekends: true
+    holidays: []  # ["2024-01-01", "2024-12-25"]
+
+# ============================================================================
+# News Risk Filter
+# ============================================================================
+news:
+  enabled: true
+  
+  # Block new trades N minutes before/after high-impact events
+  pause_minutes_before: 10
+  pause_minutes_after: 10
+  
+  # Official RSS Feeds (TOS-compliant, no web scraping)
+  # ⚠️ Verify each feed complies with provider's Terms of Service
+  rss_urls:
+    - "https://www.forexfactory.com/rss.php"
+    - "https://www.investing.com/rss/news.rss"
+    - "https://www.fxstreet.com/rss/economic-calendar"
+  
+  # High-impact event detection (keyword-based)
+  high_impact_keywords:
+    - "High"
+    - "RED"
+    - "FOMC"
+    - "Federal Reserve"
+    - "Rate Decision"
+    - "Interest Rate"
+    - "CPI"
+    - "Consumer Price Index"
+    - "PCE"
+    - "NFP"
+    - "Non-Farm Payrolls"
+    - "Employment"
+    - "GDP"
+    - "Central Bank"
+  
+  # Map symbols to currencies for relevance filtering
+  currency_map:
+    XAUUSD: ["USD"]
+    EURUSD: ["EUR", "USD"]
+    GBPUSD: ["GBP", "USD"]
+    USDJPY: ["USD", "JPY"]
+    AUDUSD: ["AUD", "USD"]
+  
+  # Optional NLP classifier for news impact (Add-on 4)
+  classifier:
+    enabled: false
+    model_path: "models/news_classifier.pkl"
+    min_confidence: 0.65  # Fallback to keywords if < threshold
+  
+  # Cache settings
+  cache_hours: 24
+  deduplicate: true
+
+# ============================================================================
+# Technical Indicators
+# ============================================================================
+indicators:
+  rsi:
+    period: 14
+    overbought: 70
+    oversold: 30
+  
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  
+  cci:
+    period: 20
+    overbought: 100
+    oversold: -100
+  
+  stochastic:
+    k_period: 14
+    d_period: 3
+    overbought: 80
+    oversold: 20
+  
+  parabolic_sar:
+    acceleration: 0.02
+    maximum: 0.2
+
+# ============================================================================
+# Strategy: Indicator Weights & Thresholds
+# ============================================================================
+# Weights: Relative importance of each indicator (will be normalized)
+weights:
+  rsi: 0.20
+  macd: 0.20
+  cci: 0.20
+  stochastic: 0.20
+  psar: 0.20
+
+# Thresholds: Minimum aggregated score to enter trade
+thresholds:
+  buy: 0.62   # Enter long if score >= buy threshold
+  sell: -0.62  # Enter short if score <= sell threshold
+
+# Online Learning (Non-ML Baseline)
+learning:
+  enabled: true
+  learning_rate: 0.02  # Weight adjustment per trade
+  threshold_learning_rate: 0.01  # Threshold adjustment per trade
+  
+  # Conservative bounds to prevent extreme adaptation
+  threshold_bounds:
+    buy_min: 0.55
+    buy_max: 0.75
+    sell_min: -0.75
+    sell_max: -0.55
+  
+  weight_bounds:
+    min: 0.05  # No indicator weight below 5%
+    max: 0.50  # No indicator weight above 50%
+
+# ============================================================================
+# Execution Settings
+# ============================================================================
+execution:
+  # Transaction Costs (for backtesting & paper mode)
+  commission_per_lot: 7.0  # USD per lot
+  spread_pips: 2.0  # Average spread
+  slippage_pips: 1.0  # Execution slippage
+  
+  # Order Management
+  lot_min: 0.01
+  lot_max: 10.0
+  lot_step: 0.01
+  
+  # Timeouts & Retries
+  order_timeout_seconds: 30
+  max_retries: 3
+  retry_delay_seconds: 2
+
+# ============================================================================
+# ML Add-on 1: Supervised Meta-Labeling
+# ============================================================================
+ml:
+  enabled: true
+  
+  # Model Selection
+  model: "logreg"  # logreg | xgb
+  model_path: "models/ml_model_{symbol}.pkl"
+  
+  # Entry Gating: Only enter if P(win) >= threshold
+  threshold: 0.55
+  
+  # Retraining Schedule
+  retrain:
+    enabled: true
+    window_bars: 5000  # Rolling window size for training
+    frequency_trades: 100  # Retrain every N closed trades
+    min_samples: 200  # Minimum samples required to train
+  
+  # Triple-Barrier Labeling (Lopez de Prado)
+  labeling:
+    horizon_bars: 36  # Look ahead N bars (M5: 36 bars = 3 hours)
+    pt_atr_mult: 3.0  # Profit target = ATR × multiplier
+    sl_atr_mult: 2.0  # Stop loss = ATR × multiplier
+  
+  # Model Hyperparameters
+  logreg:
+    C: 1.0
+    penalty: "l2"
+    class_weight: "balanced"
+    max_iter: 1000
+  
+  xgb:
+    n_estimators: 100
+    max_depth: 5
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    scale_pos_weight: 1.0
+  
+  # Probability Calibration
+  calibration:
+    enabled: true
+    method: "isotonic"  # isotonic | sigmoid
+  
+  # Feature Engineering
+  features:
+    use_indicator_values: true
+    use_indicator_changes: true
+    use_returns: true
+    use_volatility: true
+    use_time_features: true
+    lookback_periods: [5, 10, 20]
+
+# ============================================================================
+# ML Add-on 2: Market Regime Detection
+# ============================================================================
+regimes:
+  enabled: true
+  
+  # Detection Method
+  method: "kmeans"  # kmeans | hmm
+  n_regimes: 3
+  
+  # Regime Names (for logging/reporting)
+  names:
+    - "low_vol"
+    - "high_vol"
+    - "trending"
+  
+  # Feature Engineering for Regime Detection
+  features:
+    atr_period: 14
+    vol_window: 20
+    autocorr_lags: 5
+    trend_period: 20
+  
+  # Smoothing (reduce regime flipping)
+  smoothing:
+    enabled: true
+    window: 5  # Majority vote over last N bars
+  
+  # Per-Regime Overrides
+  overrides:
+    low_vol:
+      thresholds:
+        buy: 0.70   # More selective in low vol
+        sell: -0.70
+      risk:
+        atr_multiplier_sl: 2.0  # Tighter stops
+        atr_multiplier_tp: 2.8
+    
+    high_vol:
+      thresholds:
+        buy: 0.55   # More aggressive in high vol
+        sell: -0.55
+      risk:
+        atr_multiplier_sl: 2.4  # Wider stops
+        atr_multiplier_tp: 3.5
+    
+    trending:
+      weights:
+        rsi: 0.15       # Reduce mean-reversion
+        macd: 0.30      # Boost trend-following
+        cci: 0.15
+        stochastic: 0.15
+        psar: 0.25      # Boost trend-following
+  
+  # HMM-specific settings (if method: hmm)
+  hmm:
+    n_iter: 100
+    covariance_type: "full"
+
+# ============================================================================
+# ML Add-on 3: Volatility Forecasting
+# ============================================================================
+vol:
+  enabled: true
+  
+  # Forecasting Method
+  method: "ewma"  # ewma | garch
+  
+  # EWMA Settings
+  ewma_lambda: 0.94  # Decay factor (higher = more weight on recent)
+  
+  # GARCH Settings (if method: garch)
+  garch:
+    p: 1  # GARCH(p, q)
+    q: 1
+  
+  # Position Sizing Adjustment
+  max_risk_scale: 1.0  # Maximum scale (normal/low vol)
+  min_risk_scale: 0.4  # Minimum scale (high vol)
+  
+  # Threshold Adjustment (optional)
+  adjust_thresholds:
+    enabled: false
+    high_vol_multiplier: 0.9  # Lower thresholds in high vol
+    low_vol_multiplier: 1.1   # Raise thresholds in low vol
+  
+  # Lookback for Percentile Normalization
+  lookback_bars: 500
+
+# ============================================================================
+# Alerts & Notifications
+# ============================================================================
+alerts:
+  enabled: false
+  
+  # Telegram
+  telegram:
+    enabled: false
+    # Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env
+    
+    # What to alert
+    on_trade_open: true
+    on_trade_close: true
+    on_daily_loss_limit: true
+    on_news_block: false
+    on_ml_retrain: false
+    on_error: true
+  
+  # Email
+  email:
+    enabled: false
+    # Set EMAIL_* variables in .env
+    
+    # What to alert
+    on_trade_open: true
+    on_trade_close: true
+    on_daily_loss_limit: true
+    on_news_block: false
+    on_ml_retrain: false
+    on_error: true
+
+# ============================================================================
+# Backtesting
+# ============================================================================
+backtest:
+  # Data Source
+  use_mt5_history: true  # false = load from CSV
+  csv_path: "data/historical/{symbol}_{timeframe}.csv"
+  
+  # Initial Capital
+  initial_balance: 10000.0
+  
+  # Report Settings
+  report_dir: "backtest_reports"
+  generate_html: true
+  generate_plots: true
+  
+  # Metrics to Report
+  metrics:
+    - "cagr"
+    - "sharpe"
+    - "sortino"
+    - "max_drawdown"
+    - "win_rate"
+    - "profit_factor"
+    - "expectancy"
+  
+  # Per-Regime Performance
+  regime_breakdown: true
+  
+  # Indicator Contribution Analysis
+  indicator_attribution: true
+
+# ============================================================================
+# Walk-Forward Analysis
+# ============================================================================
+walk_forward:
+  train_months: 6
+  test_months: 2
+  anchored: false  # false = rolling window, true = expanding window
+
+# ============================================================================
+# Hyperparameter Tuning (Optuna)
+# ============================================================================
+tuning:
+  n_trials: 100
+  optimization_metric: "sharpe"  # sharpe | profit_factor | win_rate | expectancy
+  
+  # Parameter Search Spaces
+  search_spaces:
+    buy_threshold: [0.50, 0.75]
+    sell_threshold: [-0.75, -0.50]
+    atr_multiplier_sl: [1.5, 3.0]
+    atr_multiplier_tp: [2.0, 4.0]
+    risk_per_trade_pct: [0.5, 2.0]
+    
+  # Tuning Mode
+  cv_method: "walk_forward"  # walk_forward | purged_kfold
+  cv_splits: 5
+
+# ============================================================================
+# Data Management
+# ============================================================================
+data:
+  # State Persistence
+  save_state_frequency: 10  # Save every N trades
+  state_files:
+    weights: "data/state/weights.json"
+    thresholds: "data/state/thresholds.json"
+    online_state: "data/state/online_trainer.json"
+  
+  # Trade Journal
+  trade_log_csv: "data/trades.csv"
+  
+  # Historical Data Cache
+  cache_dir: "data/cache"
+  cache_expiry_hours: 24
+  
+  # Model Checkpoints
+  model_checkpoint_frequency: 50  # Save every N retrains
+
+# ============================================================================
+# Advanced Settings (Use with caution)
+# ============================================================================
+advanced:
+  # Multi-threading
+  parallel_indicator_computation: false
+  num_workers: 4
+  
+  # Debugging
+  save_debug_features: false
+  debug_output_dir: "data/debug"
+  
+  # Performance
+  use_numba: false  # Experimental JIT compilation
+  memory_limit_mb: 4096
+  
+  # Experimental Features
+  partial_close_enabled: false  # Close 50% at first TP
+  trailing_stop_enabled: false
+

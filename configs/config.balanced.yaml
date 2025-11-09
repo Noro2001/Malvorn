@@ -1,0 +1,266 @@
+app:
+  timezone: "Asia/Yerevan"
+  mode: "paper"
+  use_mock_broker: true  # Set to false for real MT5 connection
+
+symbols: ["XAUUSD"]
+timeframes: ["M5", "M15"]
+
+risk:
+  risk_per_trade_pct: 0.35
+  max_daily_loss_pct: 2.0
+  max_positions: 1
+  atr_multiplier_sl: 2.4
+  atr_multiplier_tp: 3.3
+  atr_period: 14
+  trading_hours:
+    enabled: true
+    start: "00:05"
+    end: "23:55"
+    timezone: "Asia/Yerevan"
+    exclude_weekends: true
+    holidays: []
+  max_daily_trades: 10
+
+news:
+  enabled: true
+  pause_minutes_before: 12
+  pause_minutes_after: 12
+  rss_urls:
+    - "https://www.bls.gov/feed/cpi.rss"
+    - "https://apps.bea.gov/rss/rss.xml"
+    - "https://www.federalreserve.gov/feeds/press_all.xml"
+    - "https://www.federalreserve.gov/feeds/press_monetary.xml"
+    - "https://treasurydirect.gov/TA_WS/securities/auctioned/rss"
+  high_impact_keywords: ["High","RED","FOMC","Rate Decision","CPI","PCE","NFP"]
+  currency_map:
+    XAUUSD: ["USD"]
+  classifier:
+    enabled: false
+    model_path: "models/news_classifier.pkl"
+    min_confidence: 0.65
+  cache_hours: 24
+  deduplicate: true
+
+indicators:
+  rsi:
+    period: 14
+    overbought: 70
+    oversold: 30
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  cci:
+    period: 20
+    overbought: 100
+    oversold: -100
+  stochastic:
+    k_period: 14
+    d_period: 3
+    overbought: 80
+    oversold: 20
+  parabolic_sar:
+    acceleration: 0.02
+    maximum: 0.2
+
+weights:
+  rsi: 0.20
+  macd: 0.22
+  cci: 0.18
+  stochastic: 0.20
+  psar: 0.20
+
+thresholds:
+  buy: 0.62
+  sell: -0.62
+
+learning:
+  enabled: true
+  learning_rate: 0.02
+  threshold_learning_rate: 0.01
+  threshold_bounds:
+    buy_min: 0.55
+    buy_max: 0.75
+    sell_min: -0.75
+    sell_max: -0.55
+  weight_bounds:
+    min: 0.05
+    max: 0.50
+
+execution:
+  commission_per_lot: 7.0
+  spread_pips: 2.0
+  slippage_pips: 1.0
+  lot_min: 0.01
+  lot_max: 10.0
+  lot_step: 0.01
+  order_timeout_seconds: 30
+  max_retries: 3
+  retry_delay_seconds: 2
+
+ml:
+  enabled: true
+  model: "logreg"
+  model_path: "models/ml_model_{symbol}.pkl"
+  threshold: 0.62
+  retrain:
+    enabled: true
+    window_bars: 6000
+    frequency_trades: 120
+    min_samples: 200
+  labeling:
+    horizon_bars: 36
+    pt_atr_mult: 3.0
+    sl_atr_mult: 2.0
+  logreg:
+    C: 1.0
+    penalty: "l2"
+    class_weight: "balanced"
+    max_iter: 1000
+  xgb:
+    n_estimators: 100
+    max_depth: 5
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    scale_pos_weight: 1.0
+  calibration:
+    enabled: true
+    method: "isotonic"
+  features:
+    use_indicator_values: true
+    use_indicator_changes: true
+    use_returns: true
+    use_volatility: true
+    use_time_features: true
+    lookback_periods: [5, 10, 20]
+
+regimes:
+  enabled: true
+  method: "kmeans"
+  n_regimes: 3
+  names: ["low_vol","high_vol","trending"]
+  features:
+    atr_period: 14
+    vol_window: 20
+    autocorr_lags: 5
+    trend_period: 20
+  smoothing:
+    enabled: true
+    window: 5
+  overrides:
+    low_vol:
+      thresholds:
+        buy: 0.70
+        sell: -0.70
+      risk:
+        atr_multiplier_sl: 2.2
+        atr_multiplier_tp: 3.0
+    high_vol:
+      thresholds:
+        buy: 0.56
+        sell: -0.56
+      risk:
+        atr_multiplier_sl: 2.6
+        atr_multiplier_tp: 3.5
+    trending:
+      weights:
+        rsi: 0.15
+        macd: 0.30
+        cci: 0.15
+        stochastic: 0.15
+        psar: 0.25
+  hmm:
+    n_iter: 100
+    covariance_type: "full"
+
+vol:
+  enabled: true
+  method: "ewma"
+  ewma_lambda: 0.94
+  garch:
+    p: 1
+    q: 1
+  max_risk_scale: 1.0
+  min_risk_scale: 0.5
+  adjust_thresholds:
+    enabled: false
+    high_vol_multiplier: 0.9
+    low_vol_multiplier: 1.1
+  lookback_bars: 500
+
+alerts:
+  enabled: false
+  telegram:
+    enabled: false
+    on_trade_open: true
+    on_trade_close: true
+    on_daily_loss_limit: true
+    on_news_block: false
+    on_ml_retrain: false
+    on_error: true
+  email:
+    enabled: false
+    on_trade_open: true
+    on_trade_close: true
+    on_daily_loss_limit: true
+    on_news_block: false
+    on_ml_retrain: false
+    on_error: true
+
+backtest:
+  use_mt5_history: true
+  csv_path: "data/historical/{symbol}_{timeframe}.csv"
+  initial_balance: 10000.0
+  report_dir: "backtest_reports"
+  generate_html: true
+  generate_plots: true
+  metrics:
+    - "cagr"
+    - "sharpe"
+    - "sortino"
+    - "max_drawdown"
+    - "win_rate"
+    - "profit_factor"
+    - "expectancy"
+  regime_breakdown: true
+  indicator_attribution: true
+
+walk_forward:
+  train_months: 6
+  test_months: 2
+  anchored: false
+
+tuning:
+  n_trials: 100
+  optimization_metric: "sharpe"
+  search_spaces:
+    buy_threshold: [0.50, 0.75]
+    sell_threshold: [-0.75, -0.50]
+    atr_multiplier_sl: [1.5, 3.0]
+    atr_multiplier_tp: [2.0, 4.0]
+    risk_per_trade_pct: [0.5, 2.0]
+  cv_method: "walk_forward"
+  cv_splits: 5
+
+data:
+  save_state_frequency: 10
+  state_files:
+    weights: "data/state/weights.json"
+    thresholds: "data/state/thresholds.json"
+    online_state: "data/state/online_trainer.json"
+  trade_log_csv: "data/trades.csv"
+  cache_dir: "data/cache"
+  cache_expiry_hours: 24
+  model_checkpoint_frequency: 50
+
+advanced:
+  parallel_indicator_computation: false
+  num_workers: 4
+  save_debug_features: false
+  debug_output_dir: "data/debug"
+  use_numba: false
+  memory_limit_mb: 4096
+  partial_close_enabled: false
+  trailing_stop_enabled: false

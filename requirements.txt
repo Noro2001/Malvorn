@@ -1,0 +1,70 @@
+# Core Trading Dependencies
+MetaTrader5==5.0.45
+pandas==2.1.4
+numpy==1.26.2
+
+# Technical Indicators
+ta==0.11.0
+
+# HTTP & RSS Feeds
+requests==2.31.0
+feedparser==6.0.11
+
+# Configuration & Environment
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+PyYAML==6.0.1
+
+# Machine Learning
+scikit-learn==1.3.2
+xgboost==2.0.3
+optuna==3.5.0
+shap==0.44.0
+imbalanced-learn==0.11.0
+
+# Volatility Forecasting
+arch==6.3.0
+
+# Market Regime Detection
+hmmlearn==0.3.0
+
+# NLP (News Classification)
+nltk==3.8.1
+
+# Visualization
+matplotlib==3.8.2
+seaborn==0.13.0
+plotly==5.18.0
+kaleido==0.2.1
+
+# Alerts
+python-telegram-bot==20.7
+python-email==0.1.1
+
+# Utilities
+pytz==2023.3.post1
+tzdata==2023.4
+cachetools==5.3.2
+tenacity==8.2.3
+
+# Logging & Monitoring
+colorlog==6.8.0
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+pytest-asyncio==0.21.1
+
+# Code Quality
+ruff==0.1.9
+mypy==1.7.1
+types-requests==2.31.0.10
+types-PyYAML==6.0.12.12
+types-pytz==2023.3.1.1
+
+# Type Stubs
+pandas-stubs==2.1.4.231227
+types-cachetools==5.3.0.7
+

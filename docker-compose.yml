@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  trader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: malvorn
+    
+    environment:
+      - TZ=Asia/Yerevan
+      - PYTHONUNBUFFERED=1
+    
+    env_file:
+      - .env
+    
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./models:/app/models
+      - ./backtest_reports:/app/backtest_reports
+      - ./config.yaml:/app/config.yaml:ro
+      - ./.env:/app/.env:ro
+    
+    command: python -m src.runner --mode paper --symbol XAUUSD --timeframes M5 M15
+    
+    restart: unless-stopped
+    
+    # Resource limits (adjust based on your system)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Health check (optional)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Optional: separate service for backtesting
+  backtester:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: malvorn_backtester
+    profiles: ["backtest"]
+    
+    environment:
+      - TZ=Asia/Yerevan
+      - PYTHONUNBUFFERED=1
+    
+    env_file:
+      - .env
+    
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./models:/app/models
+      - ./backtest_reports:/app/backtest_reports
+      - ./config.yaml:/app/config.yaml:ro
+      - ./.env:/app/.env:ro
+    
+    command: >
+      python -m src.runner 
+      --mode backtest 
+      --symbol XAUUSD 
+      --timeframes M5 M15
+      --from 2024-01-01 
+      --to 2024-12-31
+    
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:
+  logs:
+  models:
+  backtest_reports:
+
